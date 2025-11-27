@@ -1,0 +1,75 @@
+services:
+  # --- 1. Base de Datos (PostgreSQL) ---
+  postgresql:
+    container_name: guardias-db
+    image: postgres:17.4
+    hostname: guardias-postgresql
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: casaos
+      POSTGRES_DB: guardias
+      POSTGRES_PASSWORD: casaos
+      TZ: Europe/Madrid
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgresql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - guardias_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U casaos -d guardias"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # --- 2. API (Node.js) ---
+  # --- 2. API (Node.js) ---
+  api:
+    container_name: guardias-api
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    hostname: guardias-api
+    restart: unless-stopped
+    ports:
+      - "3002:3002"
+    environment:
+      - NODE_ENV=production
+      - DB_HOST=postgresql
+      - DB_USER=casaos
+      - DB_PASSWORD=casaos
+      - DB_NAME=guardias
+      - DB_PORT=5432
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    networks:
+      - guardias_net
+    depends_on:
+      postgresql:
+        condition: service_healthy
+
+  # --- 3. Web (Flutter/Nginx) ---
+  web:
+    container_name: guardias-web
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    hostname: guardias-web
+    restart: unless-stopped
+    ports:
+      - "2026:80"
+    networks:
+      - guardias_net
+    depends_on:
+      - api
+
+networks:
+  guardias_net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
