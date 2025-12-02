@@ -17,7 +17,7 @@ Sigue estos pasos para descargar y ejecutar la aplicación:
 1.  **Clonar el repositorio:**
 
     ```bash
-    git clone <URL_DE_TU_REPOSITORIO>
+    git clone https://github.com/joseroyo3/guardias-dockerized/
     cd Guardias_App
     ```
 
